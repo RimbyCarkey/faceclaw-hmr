@@ -26,7 +26,7 @@ const LAUNCHER_GRAY = 75;
 
 let glassesType = 'g2';
 
-function fixture() {
+function fixture(paintBoard = () => new images.GrayImage(100, 80, 200)) {
   const relay = { available: true, starts: 0, client: null, message: undefined };
   const observers = new Map(), phoneState = { protectedDataAvailable: true };
   let settingsChanged, remoteHost, wearOptions, controller, bridge = null;
@@ -140,7 +140,7 @@ function fixture() {
     isEnabled: () => settings.enabled, showOnTap: () => settings.tap, showOnHeadTilt: () => settings.tilt,
     tapTimeoutMs: () => settings.duration, depth: () => settings.depth,
     createBoard: () => ({ start: () => boardStats.starts++, stop: () => boardStats.stops++,
-      paint: () => { boardStats.paints++; return new images.GrayImage(100, 80, 200); } }),
+      paint: () => { boardStats.paints++; return paintBoard(); } }),
   };
   const inputMonitor = load("app/ui/input-monitor.ts", {});
   let repaintHighlights;
@@ -510,4 +510,23 @@ test('an iOS highlight-only update requests both frames without input', () => {
   f.repaintHighlights();
   assert.equal(windowFrames, 1);
   assert.equal(shellFrames, 1);
+});
+
+test('the phone mirror centers the Tall HUD on the G2 lens and keeps both bands and the clear center', async () => {
+  const { HUD_LAYOUT } = require('../.test-build/app/apps/glanceboard/layout.js');
+  const f = fixture(() => {
+    const image = new images.GrayImage(HUD_LAYOUT.width, HUD_LAYOUT.height, 0);
+    for (const { rect } of HUD_LAYOUT.slots) image.fillRect(rect.x, rect.y, rect.width, rect.height, 200);
+    return image;
+  });
+  f.shell.sleep();
+  await f.phone('tap', 'mirror');
+  const pixels = f.previews.at(-1).pixels;
+  const rect = f.controller.glance.screenRect();
+  assert.deepEqual({ ...rect }, { x: 32, y: 0, width: 576, height: 480 });
+  assert.equal(pixels.length, 640 * 480);
+  for (const { rect: slot } of HUD_LAYOUT.slots) {
+    assert.equal(pixels[slot.y * 640 + rect.x + slot.x], 200);
+  }
+  assert.ok(pixels.subarray(130 * 640, 350 * 640).every(value => value === 0));
 });

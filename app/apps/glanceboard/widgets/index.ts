@@ -7,6 +7,7 @@ import { NightscoutWidget } from "./nightscout-widget";
 import { SystemCardWidget, systemCardSettingsMenuItems } from "./system-card";
 import { T3CodeWidget } from "./t3code-widget";
 import { TerminalWidget } from "./terminal-widget";
+import { HudBatteriesWidget, HudClockWidget, HudEventWidget, HudMediaWidget, HudWeatherWidget } from "./hud-widgets";
 import { HealthWidget } from "./health-widget";
 
 /** The Glanceboard's own widgets. An installed EvenHub app's card is a widget too, found by findGlanceWidget. */
@@ -19,6 +20,13 @@ export const GLANCE_WIDGETS: readonly GlanceWidgetDefinition[] = [
   { id: "compass", label: "Compass", create: () => new CompassWidget() },
   { id: "music", label: "Music", settingsMenuItems: musicSettingsMenuItems, create: () => new MusicWidget() },
   { id: "health", label: "Health", create: () => new HealthWidget() },
+  { id: "hud-clock", label: "Clock & notifications", create: () => new HudClockWidget() },
+  { id: "hud-compass", label: "Compass tape", create: () => new CompassWidget(true) },
+  { id: "hud-batteries", label: "Batteries", create: () => new HudBatteriesWidget() },
+  { id: "hud-art", label: "Album Art", create: () => new HudMediaWidget(true) },
+  { id: "hud-music", label: "Now Playing", create: () => new HudMediaWidget(false) },
+  { id: "hud-weather", label: "Weather", create: () => new HudWeatherWidget() },
+  { id: "hud-event", label: "Next Event", create: () => new HudEventWidget() },
 ];
 
 export function findGlanceWidget(id: GlanceWidgetId | (string & {})): GlanceWidgetDefinition | null {

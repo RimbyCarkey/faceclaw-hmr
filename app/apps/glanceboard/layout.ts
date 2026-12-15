@@ -168,8 +168,25 @@ export const EVEN_CARD_LAYOUT: GlanceLayout = (() => {
   };
 })();
 
+/** Faceclaw's Tall canvas, centered on the G2 lens by GlanceHost. */
+export const HUD_LAYOUT: GlanceLayout = {
+  id: "hud",
+  width: GLANCEBOARD_WIDTH,
+  height: 480,
+  gap: 0,
+  padding: COMPACT_CARD_PADDING,
+  slots: [
+    { label: "Top left", rect: { x: 20, y: 18, width: 128, height: 112 } },
+    { label: "Top center", rect: { x: 164, y: 18, width: 248, height: 112 } },
+    { label: "Top right", rect: { x: 428, y: 18, width: 128, height: 112 } },
+    { label: "Bottom left", rect: { x: 20, y: 350, width: 128, height: 112 } },
+    { label: "Bottom center", rect: { x: 164, y: 350, width: 248, height: 112 } },
+    { label: "Bottom right", rect: { x: 428, y: 350, width: 128, height: 112 } },
+  ].map((slot, index) => ({ ...slot, kind: "widget" as const, storageKey: slotStorageKey("hud", index) })),
+};
+
 /** Values of the Layout setting (glanceboard-settings.ts glanceLayoutSetting). */
-export type GlanceLayoutChoice = "2x2" | "2x3" | "even-card";
+export type GlanceLayoutChoice = "2x2" | "2x3" | "even-card" | "hud";
 
 /**
  * The board's layout: the Layout setting's on glasses with room for it, and
@@ -177,6 +194,7 @@ export type GlanceLayoutChoice = "2x2" | "2x3" | "even-card";
  */
 export function glanceLayoutFor(choice: string, rayNeoIo: boolean): GlanceLayout {
   if (rayNeoIo) return RAYNEO_IO_QUADRANT_LAYOUT;
+  if (choice === "hud") return HUD_LAYOUT;
   if (choice === "2x3") return SIX_SLOT_LAYOUT;
   return choice === "even-card" ? EVEN_CARD_LAYOUT : QUADRANT_LAYOUT;
 }
@@ -250,6 +268,7 @@ export type GlanceDivider = { x0: number; y0: number; x1: number; y1: number };
  * by the board painter and the config app's preview.
  */
 export function slotDividers(layout: GlanceLayout, regions: readonly GlanceRegion[]): GlanceDivider[] {
+  if (layout === HUD_LAYOUT) return [];
   const { gap } = layout;
   const columnGap = layout.columnGap ?? gap;
   const dividers: GlanceDivider[] = [];

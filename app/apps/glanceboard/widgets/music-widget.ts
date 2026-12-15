@@ -196,7 +196,7 @@ export class MusicWidget implements GlanceWidget {
   }
 }
 
-function formatMediaTime(milliseconds: number): string {
+export function formatMediaTime(milliseconds: number): string {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1_000));
   const seconds = totalSeconds % 60;
   const totalMinutes = Math.floor(totalSeconds / 60);

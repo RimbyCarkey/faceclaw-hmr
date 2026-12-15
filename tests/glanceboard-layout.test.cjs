@@ -246,3 +246,15 @@ test("the Even card layout: an EvenHub card's 352x288 on the right, two 223-wide
   assert.equal(glanceLayoutFor("even-card", false), card);
   assert.equal(glanceLayoutFor("even-card", true), RAYNEO_IO_QUADRANT_LAYOUT);
 });
+
+test("the Tall HUD leaves its clear center and remains inside both lenses at maximum depth", () => {
+  const { HUD_LAYOUT } = require("../.test-build/app/apps/glanceboard/layout.js");
+  assert.deepEqual([HUD_LAYOUT.width, HUD_LAYOUT.height], [576, 480]);
+  const lensOffset = (640 - HUD_LAYOUT.width) / 2;
+  HUD_LAYOUT.slots.forEach(({ rect }, index) => {
+    assert.ok(rect.x + lensOffset - 32 >= 0);
+    assert.ok(rect.x + rect.width + lensOffset + 32 <= 640);
+    assert.ok(rect.y >= 0 && rect.y + rect.height <= 480);
+    assert.ok(index < 3 ? rect.y + rect.height <= 130 : rect.y >= 350);
+  });
+});

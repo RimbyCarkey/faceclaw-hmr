@@ -322,7 +322,7 @@ export class SystemCardWidget implements GlanceWidget {
   }
 }
 
-function collectBatteryItems(): BatteryItem[] {
+export function collectBatteryItems(): BatteryItem[] {
   const items: BatteryItem[] = [];
   const push = (
     visibility: BatteryIndicatorVisibility,

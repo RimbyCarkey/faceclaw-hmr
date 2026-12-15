@@ -135,6 +135,10 @@ const DEVICE_ICONS: Readonly<Record<BatteryDevice, GrayImage>> = {
   ring: RING_ICON,
 };
 
+export function batteryDeviceIcon(device: BatteryDevice): GrayImage {
+  return DEVICE_ICONS[device];
+}
+
 export type DenseBatteryItem = { device: BatteryDevice; percent: number; charging: boolean };
 
 /** Clear rows between the two indicators in a dense column. */

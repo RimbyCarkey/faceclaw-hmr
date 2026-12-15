@@ -2,6 +2,11 @@ import { type GrayImage } from "../../graphics/image";
 import { type MenuItem } from "../../ui/menu";
 import { type EvenCardId } from "../evenhub/widget/cards";
 
+export type HudPlacement = {
+  horizontal: "left" | "center" | "right";
+  vertical: "top" | "bottom";
+};
+
 /** What a widget is told about the card it paints, besides its size (the canvas's). */
 export type GlanceCard = {
   /**
@@ -10,6 +15,7 @@ export type GlanceCard = {
    * insets its content alike.
    */
   padding: number;
+  placement?: HudPlacement;
 };
 
 /**
@@ -41,7 +47,8 @@ export interface GlanceWidget {
   paint(image: GrayImage, card: GlanceCard): void;
 }
 
-export type GlanceWidgetId = "system-card" | "nightscout" | "compass" | "music" | "calendar" | "terminal" | "t3code" | "health";
+export type GlanceWidgetId = "system-card" | "nightscout" | "compass" | "music" | "calendar" | "terminal" | "t3code" | "health"
+  | "hud-clock" | "hud-compass" | "hud-batteries" | "hud-art" | "hud-music" | "hud-weather" | "hud-event";
 
 export type GlanceWidgetDefinition = {
   /** One of the Glanceboard's own widgets, or an installed EvenHub app's card (widgets/even-card-widget.ts). */

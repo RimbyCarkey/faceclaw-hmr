@@ -1,25 +1,20 @@
 import { isRayNeoIoConfigured } from "../../graphics/screen-size";
+import { setStringSetting } from "../../native/settings-store";
 import { ConfigSettingBoolean, ConfigSettingEnum, glassesHaveCompass } from "../../ui/dashboard-settings";
-import { installedEvenCards, type EvenCardId } from "../evenhub/widget/cards";
-import { GLANCEBOARD_ENABLED_KEY } from "./configuration";
+import { installedEvenCards } from "../evenhub/widget/cards";
+import { GLANCEBOARD_ENABLED_KEY, HUD_SLOTS_KEY, hudAssignments, SLOT_CHOICES, type GlanceSlotChoice, type GlanceWidgetChoice } from "./configuration";
 import {
   glanceLayoutFor,
+  HUD_LAYOUT,
   QUADRANT_LAYOUT,
   slotsVerticallyAdjacent,
   type GlanceLayout,
   type GlanceLayoutChoice,
   type GlanceSlot,
 } from "./layout";
-import { type GlanceWidgetId } from "./widget";
 import { glanceWidgetSpans } from "./widgets";
 
-/** What a widget slot holds. */
-type GlanceWidgetChoice = GlanceWidgetId | "none";
-
-/** What any slot holds: a card slot holds an installed EvenHub app's card (or nothing). */
-export type GlanceSlotChoice = GlanceWidgetChoice | EvenCardId;
-
-const SLOT_CHOICES: readonly GlanceWidgetChoice[] = ["none", "system-card", "calendar", "terminal", "t3code", "nightscout", "compass", "music", "health"];
+export type { GlanceSlotChoice } from "./configuration";
 
 const SLOT_CHOICE_LABELS: Record<GlanceWidgetChoice, string> = {
   none: "Empty",
@@ -31,6 +26,13 @@ const SLOT_CHOICE_LABELS: Record<GlanceWidgetChoice, string> = {
   compass: "Compass",
   music: "Music",
   health: "Health",
+  "hud-clock": "Clock & notifications",
+  "hud-compass": "Compass tape",
+  "hud-batteries": "Batteries",
+  "hud-art": "Album Art",
+  "hud-music": "Now Playing",
+  "hud-weather": "Weather",
+  "hud-event": "Next Event",
 };
 
 /** A choice's name: a widget's, or the app's whose card it is. */
@@ -42,7 +44,7 @@ export function glanceSlotChoiceLabel(choice: GlanceSlotChoice): string {
 
 /** Whether the paired glasses can drive this widget; if not, it is left out of the slot picker. */
 function slotChoiceAvailable(choice: GlanceWidgetChoice): boolean {
-  return choice !== "compass" || glassesHaveCompass();
+  return (choice !== "compass" && choice !== "hud-compass") || glassesHaveCompass();
 }
 
 /**
@@ -58,6 +60,7 @@ const LAYOUT_LABELS: Record<GlanceLayoutChoice, string> = {
   "2x2": "2x2",
   "2x3": "2x3",
   "even-card": "Even card",
+  hud: "Tall HUD",
 };
 
 export const glanceLayoutSetting = new ConfigSettingEnum<GlanceLayoutChoice>({
@@ -65,9 +68,9 @@ export const glanceLayoutSetting = new ConfigSettingEnum<GlanceLayoutChoice>({
   label: "Layout",
   storageKey: "glanceboard.layout",
   defaultValue: "2x2",
-  values: ["2x2", "2x3", "even-card"],
+  values: ["2x2", "2x3", "even-card", "hud"],
   formatValue: (value) => LAYOUT_LABELS[value],
-  description: "Two columns with two or three rows of widgets, or two widgets beside an EvenHub app's card.",
+  description: "Choose a grid, an EvenHub card, or six interchangeable widgets around a clear center.",
 });
 
 /** The board's layout on the paired glasses (configuration.ts answers the same for workers). */
@@ -302,12 +305,40 @@ function cardSlotSetting(id: string, slot: GlanceSlot): ConfigSettingEnum<Glance
   });
 }
 
+type SlotSetting = Pick<ConfigSettingEnum<GlanceSlotChoice>, "label" | "values" | "get" | "set" | "displayValue">;
+
+function hudSlotSetting(slot: GlanceSlot, index: number, values: readonly GlanceSlotChoice[]): SlotSetting {
+  return {
+    label: slot.label,
+    values,
+    displayValue: glanceSlotChoiceLabel,
+    get: () => {
+      const choice = hudAssignments()[index]!;
+      return values.includes(choice) ? choice : "none";
+    },
+    set: (choice) => {
+      const assignments = hudAssignments();
+      const current = assignments[index]!;
+      if (!values.includes(choice) || choice === current) return current;
+      const previous = choice === "none" ? -1 : assignments.indexOf(choice);
+      if (previous >= 0) assignments[previous] = current;
+      assignments[index] = choice;
+      setStringSetting(HUD_SLOTS_KEY, assignments.join(","));
+      return choice;
+    },
+  };
+}
+
 /**
  * One setting per slot, under the slot's own storage key (layout.ts
  * GlanceSlot): layouts that share a slot share its choice, so changing
  * layout (or glasses) keeps what stays on the board and remembers the rest.
  */
-export function glanceSlotSettings(layout: GlanceLayout = glanceLayout()): ConfigSettingEnum<GlanceSlotChoice>[] {
+export function glanceSlotSettings(layout: GlanceLayout = glanceLayout()): SlotSetting[] {
+  if (layout === HUD_LAYOUT) {
+    const values = [...SLOT_CHOICES.filter(slotChoiceAvailable), ...installedEvenCards().map(card => card.id)];
+    return layout.slots.map((slot, index) => hudSlotSetting(slot, index, values));
+  }
   return layout.slots.map((slot, index) => {
     const id = `glanceboard-${layout.id}-slot-${index}`;
     return slot.kind === "even-card" ? cardSlotSetting(id, slot) : widgetSlotSetting(id, slot);
@@ -321,7 +352,7 @@ export function glanceSlotSettings(layout: GlanceLayout = glanceLayout()): Confi
  * double height). Returns the indices cleared.
  */
 export function clearConflictingSlots(layout: GlanceLayout, changedIndex: number, choice: GlanceSlotChoice): number[] {
-  if (choice === "none") return [];
+  if (layout === HUD_LAYOUT || choice === "none") return [];
   const settings = glanceSlotSettings(layout);
   const spans = glanceWidgetSpans(choice);
   const cleared: number[] = [];

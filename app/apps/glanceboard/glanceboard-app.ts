@@ -15,7 +15,7 @@ import { createInProcessWindow, type InProcessAppOptions, type InProcessWindow }
 import { shell } from "../../ui/shell/shell";
 import type { Viewport } from "../../ui/viewport";
 import { GESTURES_SETTINGS_SECTION, WAKE_GESTURES_LINK_LABEL } from "../../ui/wake-gesture-settings";
-import { GlanceBoard } from "./board";
+import { drawFittedHud, GlanceBoard } from "./board";
 import { glanceFont } from "./glance-font";
 import {
   clearConflictingSlots,
@@ -34,7 +34,7 @@ import {
   glanceTapDurationSetting,
   type GlanceSlotChoice,
 } from "./glanceboard-settings";
-import { QUADRANT_LAYOUT, resolveGlanceRegions, slotDividers } from "./layout";
+import { HUD_LAYOUT, QUADRANT_LAYOUT, resolveGlanceRegions, slotDividers } from "./layout";
 import { type GlanceWidgetDefinition } from "./widget";
 import { findGlanceWidget, glanceWidgetSpans } from "./widgets";
 import * as defaultPreviewStyle from "./_preview-style";
@@ -286,6 +286,12 @@ function drawSlotPreview(
   const selected = scaled(layout.slots[options.selectedSlot]!.rect);
   drawSelectionHighlight(image, selected.x + 1, selected.y + 1, selected.width - 2, selected.height - 2, options.selectionFocused, 4);
 
+  if (layout === HUD_LAYOUT) {
+    for (const slot of layout.slots) {
+      const bounds = scaled(slot.rect);
+      image.drawRect(bounds.x, bounds.y, bounds.width, bounds.height, PREVIEW_MIN_LINE_VALUE);
+    }
+  }
   const showLines = glanceShowLinesSetting.get();
   for (const line of slotDividers(layout, regions)) {
     const x0 = rect.x + Math.round(line.x0 * sx);
@@ -392,7 +398,7 @@ function openGlanceSettings(ctx: LayerContext, openSettings: (section: string) =
         : []),
 
       menuHeadingItem("Display"),
-      toggleSettingMenuItem(glanceShowLinesSetting),
+      ...(glanceLayout() === HUD_LAYOUT ? [] : [toggleSettingMenuItem(glanceShowLinesSetting)]),
       uiFontOverridePickerMenuItem(glanceFont, {
         title: "Glanceboard font",
         description:
@@ -441,10 +447,9 @@ class GlancePreviewLayer implements Layer {
     const { width, height } = ctx.stack.getBaseSize();
     const board = this.board.paint(previewStyle.dividerValue);
     if (board.width === width && board.height === height) return board;
-    // A viewport of another size (a per-app display override) shows the board
-    // top-left, cropped or padded, rather than scaled.
     const image = new GrayImage(width, height, 0);
-    board.composeInto(image, 0, 0);
+    if (this.board.layout === HUD_LAYOUT) drawFittedHud(image, board);
+    else board.composeInto(image, 0, 0);
     return image;
   }
 
